@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhysioHub — Therapeutic Exercise Explorer</title>
+<meta name="theme-color" content="#020617">
+<meta name="description" content="Clinical & postural physiotherapy disorders, weekly protocols, 3D demos & tutorials.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  body { background:#020617; }
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(circle at top, #0f172a 0%, #020617 75%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 1.5rem; text-align: center;
+    transition: opacity 0.45s ease, visibility 0.45s ease;
+  }
+  #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  @keyframes pulseRing {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34,211,238,0.45); }
+    50% { transform: scale(1.04); box-shadow: 0 0 28px 6px rgba(34,211,238,0.25); }
+  }
+  .splash-logo { animation: pulseRing 2.2s infinite ease-in-out; }
+  .btn { display:inline-block; padding:.3rem .65rem; border-radius:.5rem; background:#1e293b; border:1px solid #334155; font-size:.8rem; color:#e2e8f0; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .btn:hover { background:#334155; }
+  .btn-on { background:#0e7490; border-color:#22d3ee; }
+  .fsel { background:#0f172a; border:1px solid #334155; border-radius:.5rem; padding:.5rem; font-size:.875rem; color:#e2e8f0; width:100%; }
+  .fsel:focus, #search:focus { outline:2px solid #22d3ee; }
+</style>
+</head>
+<body class="text-slate-100 min-h-screen">
+
+<div id="splash">
+  <img src="./icon-192.png" alt="PhysioHub Logo" class="splash-logo w-24 h-24 rounded-full border-2 border-cyan-400 mb-5 bg-slate-950">
+  <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-cyan-300">PhysioHub</h1>
+  <p class="text-sm sm:text-base text-emerald-300 font-medium mt-1">Therapeutic Exercise &amp; 3D Rehab Explorer</p>
+  <p class="text-xs text-slate-400 max-w-md mt-3 leading-relaxed">
+    Clinical &amp; Postural Disorders • Acute, Sub-Acute &amp; Chronic Weekly Protocols • Interactive 3D Demos
+  </p>
+  <button id="enterApp" class="mt-7 px-7 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition cursor-pointer">
+    Open PhysioHub →
+  </button>
+  <div class="w-48 h-1 bg-slate-800 rounded-full overflow-hidden mt-5">
+    <div id="splashBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 15%"></div>
+  </div>
+</div>
+
+<header class="border-b border-slate-800 bg-slate-900/90 sticky top-0 z-20 backdrop-blur">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-cyan-300">PhysioHub <span class="text-sm text-slate-400 font-normal">Therapeutic Exercise Explorer</span></h1>
+      <p class="text-xs text-slate-400">Clinical &amp; postural disorders • Acute / Sub-Acute / Chronic weekly protocols • 3D demos • YouTube tutorials</p>
+    </div>
+    <div class="flex-1 max-w-xl w-full">
+      <input id="search" type="search" placeholder='Try "pain while sitting", "upper arm pain", "morning heel pain", "tech neck"' class="w-full rounded-lg bg-slate-800 border border-slate-700 px-4 py-2 text-sm text-slate-100 placeholder-slate-500">
+      <div id="count" class="text-xs text-slate-400 mt-1"></div>
+    </div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto px-4 pt-3 grid grid-cols-2 md:grid-cols-5 gap-2">
+  <label class="text-xs text-slate-400">Category
+    <select id="fCat" class="fsel mt-1">
+      <option value="all">All categories</option>
+      <option value="C">Clinical &amp; Orthopedic</option>
+      <option value="P">Postural &amp; Alignment</option>
+    </select>
+  </label>
+  <label class="text-xs text-slate-400">Body Region
+    <select id="fReg" class="fsel mt-1">
+      <option value="all">All regions</option>
+      <option>Cervical</option><option>Thoracic</option><option>Lumbar</option><option>Shoulder</option><option>Elbow</option><option>Wrist/Hand</option><option>Hip/Pelvis</option><option>Knee</option><option>Ankle/Foot</option>
+    </select>
+  </label>
+  <label class="text-xs text-slate-400">Disorder
+    <select id="fDis" class="fsel mt-1"></select>
+  </label>
+  <label class="text-xs text-slate-400">Stage
+    <select id="fSt" class="fsel mt-1">
+      <option value="a">Acute (Protection &amp; Inflammation Control)</option>
+      <option value="s">Sub-Acute (Controlled Motion &amp; Healing)</option>
+      <option value="c">Chronic (Return-to-Function)</option>
+    </select>
+  </label>
+  <label class="text-xs text-slate-400">Week
+    <select id="fWk" class="fsel mt-1">
+      <option value="all">All weeks</option>
+      <option value="0">Week 1</option>
+      <option value="1">Week 2</option>
+      <option value="2">Week 3</option>
+      <option value="3">Week 4+</option>
+    </select>
+  </label>
+</div>
+
+<main class="max-w-7xl mx-auto px-4 py-4 pb-12 grid lg:grid-cols-12 gap-4">
+  <aside class="lg:col-span-4">
+    <div id="list" class="space-y-2 lg:max-h-[78vh] lg:overflow-y-auto pr-1"></div>
+  </aside>
+
+  <section class="lg:col-span-8 space-y-4">
+    <div class="lg:sticky lg:top-2 z-10">
+      <div class="rounded-xl border border-slate-700 bg-slate-900 overflow-hidden">
+        <div class="flex flex-wrap items-center gap-2 p-2 border-b border-slate-800 text-sm">
+          <button id="vPlay" class="btn btn-on">❚❚ Pause</button>
+          <select id="vSpeed" class="bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-xs">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+          </select>
+          <button id="vRot" class="btn">Auto-rotate: Off</button>
+          <button id="vPlane" class="btn btn-on">Plane: On</button>
+          <button id="vReset" class="btn">Reset view</button>
+          <span class="ml-auto text-xs text-slate-400 hidden md:inline">Drag = rotate 360° • Scroll = zoom</span>
+        </div>
+        <div id="viewer" class="relative h-72 md:h-80 w-full"></div>
+        <div class="p-3 text-sm border-t border-slate-800">
+          <div><span id="vName" class="font-semibold text-cyan-300">Click “▶ 3D demo” on any exercise</span> <span id="vPlaneTxt" class="text-xs text-slate-400"></span></div>
+          <div id="vCue" class="text-slate-300 text-xs mt-1"></div>
+        </div>
+      </div>
+    </div>
+    <div id="detail"></div>
+  </section>
+</main>
+
+<footer class="border-t border-slate-800 text-center text-xs text-slate-500 py-4 px-4">
+  PhysioHub is an educational aid based on Therapeutic Exercise (Kisner &amp; Colby) principles. It does not replace assessment by a licensed physiotherapist. Stop any exercise that causes sharp, radiating, or escalating pain, and seek care for red-flag symptoms.
+</footer>
+
+<script>
+/* ============================================================
+   DATA — Disorders (Clinical + Postural) with layman terms
+   ============================================================ */
+const DIS = [
+{id:'frozen',n:'Adhesive Capsulitis',l:'Frozen Shoulder',c:'C',r:'Shoulder',k:'shoulder stiff cannot reach back pocket night pain upper arm morning capsule',
+ sym:'Progressive shoulder pain with global loss of active and passive range, worst at night; often follows immobilization or diabetes.',
+ rf:'Night pain with fever or weight loss, sudden loss of function after trauma (rule out fracture or cuff tear), hot swollen joint (infection).',
+ st:{
+  a:[['Pendulum (Codman) exercise','pen'],['Supine PROM flexion with wand','sf'],['Isometric shoulder ER/IR (3 s holds)','ser']],
+  s:[['Wall slide for flexion (AAROM)','ws'],['Active-assisted abduction with pulley','sa'],['Sleeper stretch (gentle, 30 s)','ser']],
+  c:[['Flexion & ER/IR with light band (PRE)','sf'],['Scapular retraction rows','sr'],['Progressive abduction with dumbbell','sa']]}},
+{id:'rct',n:'Rotator Cuff Tendinopathy',l:'Shoulder Tendon Pain',c:'C',r:'Shoulder',k:'shoulder tendon pain lifting arm overhead reaching painful arc rotator cuff tendonitis',
+ sym:'Pain with overhead reaching and lifting, painful arc 60–120°, night pain on the affected side, weakness in ER.',
+ rf:'Sudden pop with inability to lift arm (possible full-thickness tear), constant night pain unrelieved by rest.',
+ st:{
+  a:[['Isometric ER/IR at side (pain-free)','ser'],['Pendulum swing','pen'],['Scapular setting','sr']],
+  s:[['Side-lying ER with towel (AAROM)','ser'],['Scaption to 90°','sa'],['Wall slide','ws']],
+  c:[['Eccentric ER with band (3 s lowering)','ser'],['Prone row / scapular retraction','sr'],['Side-lying abduction (full can)','sa']]}},
+{id:'imp',n:'Shoulder Impingement',l:'Pinching Shoulder Pain',c:'C',r:'Shoulder',k:'pinch pain lifting arm painful arc reaching overhead shoulder blade impingement',
+ sym:'Pinching pain at the top of lifting, especially overhead and behind the back; often with poor scapular control.',
+ rf:'Weakness after a fall, inability to raise arm, severe night pain, numbness down the arm (screen for cervical origin).',
+ st:{
+  a:[['Pain-free scapular setting','sr'],['Isometric abduction at 30°','sa'],['Pendulum swing','pen']],
+  s:[['Scapular retraction and depression (W-press)','sr'],['Wall slide for elevation','ws'],['Thoracic extension over foam roll','te']],
+  c:[['Serratus wall slide / push-up plus','sr'],['Band external rotation','ser'],['Prone horizontal abduction (Y/T)','sa']]}},
+{id:'lat',n:'Lateral Epicondylitis',l:'Tennis Elbow',c:'C',r:'Elbow',k:'elbow outer elbow pain gripping lifting tennis elbow forearm grip lateral',
+ sym:'Pain over the lateral elbow with gripping, lifting, and wrist extension; tender at the common extensor origin.',
+ rf:'Elbow locking, swelling with warmth, numbness or tingling in the forearm (screen for nerve involvement).',
+ st:{
+  a:[['Isometric wrist extension (pain-free)','ef'],['Gentle wrist extensor stretch','ef'],['Forearm pronation/supination AROM','ser']],
+  s:[['Eccentric wrist extension (light)','ef'],['Isometric wrist extension holds (30 s)','ef'],['Towel squeeze grip','ef']],
+  c:[['Eccentric wrist extension with weight','ef'],['Wrist extension PRE with dumbbell','ef'],['Carry and reach functional loading','sq']]}},
+{id:'med',n:'Medial Epicondylitis',l:"Golfer’s Elbow",c:'C',r:'Elbow',k:'inner elbow pain golf throwing forearm medial elbow inner',
+ sym:'Pain at the medial elbow with gripping, wrist flexion, and throwing; tender at the common flexor origin.',
+ rf:'Ulnar nerve symptoms (tingling in ring and little finger), elbow instability, or swelling with fever.',
+ st:{
+  a:[['Isometric wrist flexion','ef'],['Pronation/supination AROM','ser'],['Wrist flexor stretch','ef']],
+  s:[['Eccentric wrist flexion','ef'],['Pronation/supination with light weight','ser'],['Grip squeeze ball','ef']],
+  c:[['Eccentric wrist flexion with dumbbell','ef'],['Reverse wrist curl','ef'],['Throwing / golf simulation','sf']]}},
+{id:'cts',n:'Carpal Tunnel Syndrome',l:'Night Hand Numbness & Tingling',c:'C',r:'Wrist/Hand',k:'numb tingling fingers thumb night hand wrist numbness pins needles typing carpal',
+ sym:'Numbness and tingling in thumb, index, and middle fingers, worse at night and with repetitive gripping or typing.',
+ rf:'Constant numbness, thenar muscle wasting, weakness with dropping objects, or symptoms in both hands with systemic illness.',
+ st:{
+  a:[['Neutral wrist night splint (positioning)','ef'],['Median nerve glide (sliding sequence)','ef'],['Gentle wrist flexion/extension AROM','ef']],
+  s:[['Nerve gliding sequence (5 positions)','ef'],['Tendon gliding (hook / full fist)','ef'],['Submaximal grip strength','ef']],
+  c:[['Grip and pinch PRE with putty','ef'],['Ergonomic wrist endurance','ef'],['Functional keyboard / work simulation','ef']]}},
+{id:'ra',n:'Rheumatoid Arthritis',l:'Inflammatory Joint Pain & Morning Stiffness',c:'C',r:'Wrist/Hand',k:'morning stiffness hands swollen joints inflammatory fingers wrist arthritis autoimmune',
+ sym:'Symmetrical small-joint pain and swelling, morning stiffness lasting more than 30 minutes, fatigue.',
+ rf:'Hot swollen joint with fever (infection), chest pain or breathlessness, sudden joint deformity or instability; coordinate with rheumatology.',
+ st:{
+  a:[['Gentle AROM within pain-free range','ef'],['Tendon gliding exercises','ef'],['Joint protection and warm soak','pg']],
+  s:[['Active ROM all joints daily','ef'],['Light resistance with putty','ef'],['Low-impact walking','ms']],
+  c:[['Progressive resistance for grip and strength','ef'],['Aerobic endurance training','ms'],['Energy conservation in ADLs','pg']]}},
+{id:'cerv',n:'Cervical Radiculopathy',l:'Neck Pain Shooting Down the Arm / Pinched Nerve',c:'C',r:'Cervical',k:'neck arm pain pinched nerve tingling shoulder down arm numbness neck radiating',
+ sym:'Neck pain radiating into the arm and hand in a dermatomal pattern, with numbness, tingling, or weakness.',
+ rf:'Progressive weakness or hand clumsiness (myelopathy), bilateral symptoms, gait change, bladder or bowel changes, or severe unremitting pain.',
+ st:{
+  a:[['Chin tuck (nerve-safe range)','nr'],['Gentle neck side bend (pain-free)','ns'],['Scapular setting','sr']],
+  s:[['Deep neck flexor endurance','nr'],['Cervical rotation AROM','tr'],['Upper trap / levator stretch','ns']],
+  c:[['Deep neck flexor PRE with pressure','nr'],['Scapular stabilization rows','sr'],['Posture endurance wall stand','pg']]}},
+{id:'ldh',n:'Lumbar Disc Herniation',l:'Slipped Disc / Sciatica',c:'C',r:'Lumbar',k:'slipped disc sciatica leg pain back pain sitting bending leg numbness lower back radiating',
+ sym:'Low back pain with leg pain (sciatica), worse sitting, coughing, or bending forward; may have numbness or weakness.',
+ rf:'Saddle anaesthesia, bladder or bowel dysfunction, progressive leg weakness (cauda equina: emergency), fever with back pain.',
+ st:{
+  a:[['Prone lying (extension-biased)','te'],['Pelvic tilts (pain-free)','pt'],['Short walking bouts','ms']],
+  s:[['Standing lumbar extension (McKenzie)','te'],['Cat–camel mobility','cc'],['Bridge progression','pt']],
+  c:[['Bird-dog and side bridge','tr'],['Squat with neutral spine','sq'],['Hip-hinge lift (PRE)','sq']]}},
+{id:'spl',n:'Lumbar Spondylolisthesis',l:'Slipped Vertebra / Back Pain When Walking',c:'C',r:'Lumbar',k:'slipped vertebra back pain walking standing leg pain flexion claudication',
+ sym:'Low back pain aggravated by standing and walking, relieved by sitting or leaning forward; leg heaviness with prolonged standing.',
+ rf:'Progressive neurological deficit, bowel or bladder change, unrelenting night pain, or sudden loss of walking tolerance.',
+ st:{
+  a:[['Pelvic tilt (flexion-biased)','pt'],['Supine knee-to-chest','kf'],['Abdominal bracing','pt']],
+  s:[['Supported standing core activation','pt'],['Hip flexor stretch','ms'],['Stationary bike / low-impact walk','ms']],
+  c:[['Bird-dog lumbar stabilization','tr'],['Side-lying hip abduction','ha'],['Squat to chair','sq']]}},
+{id:'lh',n:'Lumbar Hyperlordosis',l:'Sway Back / Lower Back Arch Pain',c:'P',r:'Lumbar',k:'lower back arch hyperlordosis pelvis forward tight back low back pain standing posture',
+ sym:'Excess inward lumbar curve with forward pelvic tilt, tight hip flexors and erectors, and back ache after standing.',
+ rf:'Pain with night rest, fever, or leg numbness; lumbar pain after trauma requires medical screening.',
+ st:{
+  a:[['Posterior pelvic tilt (supine)','pt'],['Diaphragmatic breathing','pg'],['Supine lower trunk rotation','tr']],
+  s:[['Standing abdominal bracing','pt'],['Half-kneel hip flexor stretch','ms'],['Glute bridge','pt']],
+  c:[['Standing bracing and glute strength','sq'],['Hip extension PRE','ha'],['Posture endurance wall stand','pg']]}},
+{id:'sway',n:'Swayback Posture',l:'Sway Back / Pelvis Forward',c:'P',r:'Lumbar',k:'swayback pelvis forward hips forward posture standing lean back sway',
+ sym:'Pelvis shifted forward over the feet with the trunk leaning backward; common after prolonged standing.',
+ rf:'Sudden onset back pain after lifting or trauma, or new leg symptoms, should be assessed by a clinician.',
+ st:{
+  a:[['Pelvic tilt in supine','pt'],['Hip flexor stretch','ms'],['Standing posture check','pg']],
+  s:[['Glute bridge','pt'],['Wall stand alignment','pg'],['Abdominal bracing','tr']],
+  c:[['Hip extension PRE','ha'],['Core endurance','tr'],['Posture endurance','pg']]}},
+{id:'flat',n:'Flat Back Posture',l:'Lost Lower Back Curve / Stiff Back',c:'P',r:'Lumbar',k:'flat back stiff lower back loss of curve sitting slump lumbar flat hamstring',
+ sym:'Reduced lumbar lordosis with tight hamstrings and stiffness on bending; reduced shock absorption.',
+ rf:'Night pain, fever, or progressive stiffness with weight loss (screen for inflammatory or systemic disease).',
+ st:{
+  a:[['Gentle cat–camel','cc'],['Prone lumbar extension','te'],['Diaphragmatic breathing','pg']],
+  s:[['Standing lumbar extension','te'],['Hamstring stretch (supine)','kf'],['Bridge','pt']],
+  c:[['Hip-hinge with neutral back','sq'],['Thoracic extension strengthening','te'],['Posture endurance','pg']]}},
+{id:'scol',n:'Scoliosis Management',l:'Curved Spine / Crooked Back',c:'P',r:'Thoracic',k:'scoliosis curved spine uneven shoulders rib hump crooked back thoracic',
+ sym:'Lateral spinal curvature with uneven shoulders, hips, or rib prominence; may cause back pain or breathing limitation.',
+ rf:'Rapidly progressive curve, neurological signs, severe pain, or breathing difficulty: refer urgently.',
+ st:{
+  a:[['Rotational (Schroth-style) breathing','tr'],['Side-lying corrective posture','sb'],['Thoracic rotation AROM','tr']],
+  s:[['Side bend toward concave side','sb'],['Thoracic extension on foam roll','te'],['Scapular correction','sr']],
+  c:[['Schroth 3D postural exercises','tr'],['Core and hip stabilization','pt'],['Long-term posture endurance','pg']]}},
+{id:'kypho',n:'Thoracic Kyphosis / Round Shoulders',l:'Hunchback / Rounded Upper Back',c:'P',r:'Thoracic',k:'round shoulders hunchback upper back rounded desk posture slouch kyphosis',
+ sym:'Increased thoracic curve with forward shoulders and head; upper back and neck fatigue after sitting.',
+ rf:'Sharp pain on bending, sudden deformity, or night pain (screen for fracture or osteoporosis).',
+ st:{
+  a:[['Thoracic extension over towel','te'],['Doorway pec stretch','sa'],['Chin tuck','nr']],
+  s:[['Scapular retraction (rows)','sr'],['Wall angel','ws'],['Thoracic rotation','tr']],
+  c:[['Band row / face pull PRE','sr'],['Serratus push-up plus','sr'],['Sitting and standing endurance','pg']]}},
+{id:'ucs',n:'Upper Crossed Syndrome',l:'Tech Neck & Slouching Shoulder Pain',c:'P',r:'Cervical',k:'tech neck phone neck slouching shoulder pain desk upper crossed forward head rounded shoulders',
+ sym:'Forward head with rounded shoulders; tight upper trapezius and pectorals, weak deep neck flexors and mid-back muscles.',
+ rf:'Arm numbness, dizziness, headache with visual change, or pain that wakes you at night.',
+ st:{
+  a:[['Chin tuck (supine)','nr'],['Pec minor stretch','sa'],['Upper trap stretch','ns']],
+  s:[['Scapular retraction','sr'],['Deep neck flexor endurance','nr'],['Thoracic extension on towel','te']],
+  c:[['Band row','sr'],['Prone Y-T-W','sa'],['Posture endurance training','pg']]}},
+{id:'fhp',n:'Forward Head Posture',l:'Tech Neck / Chin Poke',c:'P',r:'Cervical',k:'forward head posture chin poke neck pain computer phone neck',
+ sym:'Head carried forward of the shoulders; increased load on cervical joints and suboccipital muscles.',
+ rf:'Headache with neurological symptoms, dizziness, or arm numbness.',
+ st:{
+  a:[['Supine chin tuck','nr'],['Suboccipital release','ns'],['Gentle neck ROM','ns']],
+  s:[['Sitting chin tuck with wall','nr'],['Thoracic extension','te'],['Neck rotation AROM','tr']],
+  c:[['Deep neck flexor endurance','nr'],['Rowing','sr'],['Ergonomic posture endurance','pg']]}},
+{id:'lcs',n:'Lower Crossed Syndrome',l:'Tight Hips & Low Back Arch Pain',c:'P',r:'Lumbar',k:'lower crossed syndrome tight hip flexors low back arch hip tightness glute weak',
+ sym:'Tight hip flexors and erectors with weak gluteals and deep abdominals; anterior pelvic tilt and low back ache.',
+ rf:'Night pain, fever, or leg numbness; pain following a fall.',
+ st:{
+  a:[['Pelvic tilts','pt'],['Supine hip flexor stretch','ms'],['Diaphragmatic breathing','pg']],
+  s:[['Glute bridge','pt'],['Half-kneel hip flexor stretch','ms'],['Dead bug','tr']],
+  c:[['Hip extension PRE','ha'],['Squat and lunge endurance','sq'],['Standing posture endurance','pg']]}},
+{id:'sit',n:'Prolonged Sitting & Standing Strain',l:'Desk Ache / Pain While Sitting',c:'P',r:'Lumbar',k:'pain while sitting pain standing long time desk job car back pain side-lying hip pain walking all day',
+ sym:'Stiffness and ache from prolonged sitting, standing, or walking; relief with position changes. Side-lying hip ache may also appear.',
+ rf:'Pain at rest that wakes you, numbness, or pain that worsens steadily despite position changes.',
+ st:{
+  a:[['Seated pelvic tilts','pt'],['Micro-breaks: stand and reach','sa'],['Chin tuck','nr']],
+  s:[['Sit-to-stand','sq'],['Walking intervals','ms'],['Side-lying hip abduction','ha']],
+  c:[['Hip and core endurance','tr'],['Squat endurance','sq'],['Ergonomic posture training','pg']]}},
+{id:'gv',n:'Genu Valgum (Postural Strain)',l:'Knock Knees',c:'P',r:'Knee',k:'knock knees knees inward valgus knee pain knee strain',
+ sym:'Knees drift inward on standing or walking, with anterior knee ache after long walks or stairs.',
+ rf:'Unequal leg length, progressive deformity, or knee swelling or locking.',
+ st:{
+  a:[['Isometric hip abduction','ha'],['Foot arch activation','kf'],['Quad isometric','ke']],
+  s:[['Side-lying hip abduction','ha'],['Mini squat with band','sq'],['Single-leg balance','ms']],
+  c:[['Hip abductor PRE','ha'],['Single-leg squat','sq'],['Gait retraining','ms']]}},
+{id:'gvr',n:'Genu Varum (Postural Strain)',l:'Bow Legs',c:'P',r:'Knee',k:'bow legs knees apart varus knee outer knee pain',
+ sym:'Knees bow outward with the ankles together; lateral knee strain and uneven load on the medial compartment.',
+ rf:'Progressive deformity in childhood or adulthood, pain at night, or limp.',
+ st:{
+  a:[['Quad isometric','ke'],['Hip adductor stretch','ha'],['Foot arch activation','kf']],
+  s:[['Hip adductor squeeze','ha'],['Mini squat','sq'],['Single-leg balance','ms']],
+  c:[['Medial hip and knee strengthening','ha'],['Single-leg squat','sq'],['Gait retraining','ms']]}},
+{id:'oa',n:'Osteoarthritis (Knee)',l:'Joint Wear & Tear / Stiff Knee Pain',c:'C',r:'Knee',k:'knee arthritis stiff knee wear and tear joint pain stairs morning stiffness osteoarthritis',
+ sym:'Activity-related joint pain, morning stiffness under 30 minutes, crepitus, and reduced range.',
+ rf:'Hot swollen knee with fever, sudden locking, or giving way after trauma.',
+ st:{
+  a:[['Quad sets','ke'],['Heel slides','kf'],['Ankle pumps','ke']],
+  s:[['Straight leg raise','ke'],['Mini squat','sq'],['Stationary cycling','kf']],
+  c:[['Leg press / squat PRE','sq'],['Step-ups','ms'],['Walking endurance','ms']]}},
+{id:'tka',n:'Total Knee Arthroplasty',l:'Knee Replacement Recovery',c:'C',r:'Knee',k:'knee replacement post surgery total knee arthroplasty knee surgery recovery',
+ sym:'Post-operative knee replacement rehab: swelling, reduced range, quad weakness, gait deviation.',
+ rf:'Calf pain or swelling (DVT), chest pain or breathlessness (PE), fever, wound drainage, sudden loss of motion.',
+ st:{
+  a:[['Quad sets','ke'],['Heel slides (AAROM)','kf'],['Ankle pumps (circulation)','ke']],
+  s:[['Straight leg raise','ke'],['Stationary bike','kf'],['Terminal knee extension','ke']],
+  c:[['Step-ups and squats PRE','sq'],['Hamstring curls','kf'],['Balance and gait training','ms']]}},
+{id:'tha',n:'Total Hip Arthroplasty',l:'Hip Replacement Recovery',c:'C',r:'Hip/Pelvis',k:'hip replacement hip surgery total hip arthroplasty hip pain walking',
+ sym:'Post-operative hip replacement rehab: gluteal weakness, limp, and precaution-based range limits.',
+ rf:'Sudden hip pain with leg shortening, dislocation signs, calf swelling, chest pain, or fever.',
+ st:{
+  a:[['Ankle pumps','ke'],['Gluteal sets','pt'],['Supine hip abduction (within precautions)','ha']],
+  s:[['Heel slides (within precautions)','kf'],['Standing hip abduction','ha'],['Mini squats','sq']],
+  c:[['Bridge PRE','pt'],['Sit-to-stand','sq'],['Balance and walking','ms']]}},
+{id:'acl',n:'ACL Reconstruction Rehab',l:'ACL Tear Recovery / Knee Ligament',c:'C',r:'Knee',k:'acl knee ligament tear knee giving way reconstruction hamstring graft cutting pivot sport',
+ sym:'Post-operative ACL rehab: effusion, quad inhibition, graft protection, then return-to-sport testing.',
+ rf:'Calf pain or swelling, locking, knee giving way, fever, or wound changes.',
+ st:{
+  a:[['Quad sets','ke'],['Heel slides','kf'],['Patellar mobilization','ke']],
+  s:[['Straight leg raise','ke'],['Stationary bike','kf'],['Hamstring co-contraction','kf']],
+  c:[['Single-leg squat PRE','sq'],['Hop and balance proprioception','ms'],['Agility and return-to-sport','ms']]}},
+{id:'men',n:'Meniscal Rehab',l:'Torn Cartilage / Inner Knee Pain',c:'C',r:'Knee',k:'meniscus cartilage torn knee twisting pain locking inner knee mcl sprain',
+ sym:'Joint-line pain, catching or locking, swelling after twisting; post-repair or post-meniscectomy rehab.',
+ rf:'True locking (cannot straighten), large effusion, or instability after twisting injury.',
+ st:{
+  a:[['Quad sets','ke'],['Heel slides','kf'],['Ankle pumps','ke']],
+  s:[['Mini squat (0–60°)','sq'],['Stationary cycling','kf'],['Hip abduction','ha']],
+  c:[['Step-ups PRE','ms'],['Balance and proprioception','ms'],['Agility return-to-sport','ms']]}},
+{id:'pfs',n:'Patellofemoral Pain Syndrome',l:'Runner’s Knee / Kneecap Pain on Stairs',c:'C',r:'Knee',k:'kneecap pain stairs squatting runner knee patella patellofemoral sitting bent knees',
+ sym:'Anterior knee pain on stairs, squatting, and sitting with knees bent for long periods.',
+ rf:'Knee swelling with locking, giving way, or pain following a patellar dislocation.',
+ st:{
+  a:[['Quad isometric','ke'],['Hip abduction isometric','ha'],['Patellar mobilization','ke']],
+  s:[['Terminal knee extension','ke'],['Side-lying hip abduction','ha'],['Pain-free mini squat','sq']],
+  c:[['Step-down eccentric','sq'],['Single-leg squat','sq'],['Running gait retraining','ms']]}},
+{id:'pf',n:'Plantar Fasciitis',l:'Morning Heel Pain',c:'C',r:'Ankle/Foot',k:'heel pain morning first steps plantar fasciitis foot arch heel bottom foot pain running',
+ sym:'Sharp heel pain with first steps in the morning, improving with movement and worsening after long standing.',
+ rf:'Heel pain with night sweats or fever, numbness, or inability to bear weight (screen for fracture or systemic disease).',
+ st:{
+  a:[['Plantar fascia stretch (towel)','hr'],['Ankle pumps','hr'],['Towel curls','hr']],
+  s:[['Wall calf stretch','hr'],['Isometric heel raise','hr'],['Foot intrinsic activation','hr']],
+  c:[['Eccentric heel raise','hr'],['Single-leg heel raise PRE','hr'],['Gait and jump progression','ms']]}},
+{id:'ankle',n:'Lateral Ankle Sprain',l:'Rolled Ankle',c:'C',r:'Ankle/Foot',k:'rolled ankle sprain twisted ankle outer ankle instability balance',
+ sym:'Inversion injury with lateral ankle pain, swelling, bruising, and instability on uneven surfaces.',
+ rf:'Inability to bear weight, bony tenderness at malleolus or base of fifth metatarsal (Ottawa rules), numbness.',
+ st:{
+  a:[['Ankle pumps (AROM)','hr'],['Isometric eversion and inversion','hr'],['Towel ankle alphabet','hr']],
+  s:[['Band ankle eversion','hr'],['Single-leg stance','ms'],['Calf stretch','hr']],
+  c:[['Heel raise PRE','hr'],['Balance on wobble board','ms'],['Hop and agility','ms']]}},
+{id:'ost',n:'Osteoporosis (Spine & Hip)',l:'Brittle / Thinning Bones',c:'C',r:'Thoracic',k:'osteoporosis brittle bones fracture risk thin bones spine compression bone density',
+ sym:'Low bone density with fracture risk; often silent until a fragility fracture or height loss and kyphosis.',
+ rf:'Sudden severe back pain (vertebral compression), any fall with pain, or hip pain after a minor fall (possible fracture).',
+ st:{
+  a:[['Diaphragmatic breathing','pg'],['Gentle chin tuck','nr'],['Ankle pumps','hr']],
+  s:[['Walking tolerance','ms'],['Sit-to-stand','sq'],['Bridge (no spinal flexion)','pt']],
+  c:[['Weight-bearing PRE for bone loading','sq'],['Balance training to reduce falls','ms'],['Postural extension strengthening','te']]}}
+];
+
+/* ============================================================
+   STAGES & WEEKLY TEMPLATES (Therapeutic Exercise phases)
+   ============================================================ */
+const STG = {
+ a:{name:'Acute',long:'Acute Phase — Protection & Inflammation Control',goal:'Pain modulation, gentle PROM/isometrics, edema control, joint protection.',contra:'Avoid end-range loading and heat over active swelling; stop if pain exceeds 3/10.'},
+ s:{name:'Sub-Acute',long:'Sub-Acute Phase — Controlled Motion & Tissue Healing',goal:'Active-assisted/AROM, gentle stretching, early neuromuscular control, submaximal loading.',contra:'Avoid maximal eccentric or ballistic loading until pain settles to 2/10 or less.'},
+ c:{name:'Chronic',long:'Chronic / Return-to-Function Phase',goal:'Progressive resistive exercise (PRE), endurance, proprioception, functional/postural retraining, recurrence prevention.',contra:'Stop if sharp pain, numbness, or swelling occurs during or after sessions; reduce load 10–20%.'}
+};
+const WK = {
+ a:[
+  {t:'Pain modulation & edema control',F:'1–2× per day',I:'10–20% effort, pain ≤2/10',S:'3 × 10',H:'5–6 s isometric holds',T:'Isometric / PROM (pain-free)',R:'Protects healing tissue and limits inflammation before loading (Therapeutic Exercise acute phase).',P:'Pain ≤3/10 during and 24 h after; no increase in swelling or warmth.'},
+  {t:'Gentle PROM & isometrics',F:'2× per day',I:'30–40% effort',S:'3 × 10',H:'5–10 s',T:'PROM → AAROM',R:'Restores pain-free motion and maintains muscle activation without stressing tissue.',P:'Full pain-free PROM available; no flare at 24 h.'},
+  {t:'Active-assisted progression',F:'Daily',I:'40–50% effort',S:'3 × 10',H:'10 s',T:'AAROM and light AROM',R:'Begins active control while limiting load; prepares for sub-acute loading.',P:'Pain ≤3/10; AAROM completed with good control.'},
+  {t:'Transition to controlled motion',F:'Daily (rest after any flare)',I:'50–60% effort',S:'3 × 10',H:'10 s',T:'AROM + gentle stretch',R:'Consolidates range and checks movement quality before advancing.',P:'Meets stage criteria → move to Sub-Acute phase.'}
+ ],
+ s:[
+  {t:'Active ROM & gentle stretch',F:'1× per day',I:'50–60% effort, pain ≤3/10',S:'3 × 10',H:'Stretch 30 s',T:'AROM + stretch',R:'Controlled motion promotes collagen alignment and prevents stiffness.',P:'Full AROM in pain-free range; no night pain.'},
+  {t:'Early neuromuscular control',F:'1–2× per day',I:'60–70% effort',S:'3 × 12',H:'Stretch 30 s × 3',T:'AROM + neuromuscular control',R:'Restores coordination and joint stability before loading.',P:'Controlled movement without compensation; pain ≤2/10.'},
+  {t:'Submaximal loading',F:'Every other day → 3× per week',I:'Light band / 60–70% effort',S:'3 × 12',H:'2 s concentric / 3 s eccentric',T:'Isotonic submaximal (band)',R:'Muscle and tendon respond to controlled load (Therapeutic Exercise sub-acute phase).',P:'Pain ≤3/10 next morning; strength symmetry above 70%.'},
+  {t:'Load tolerance & strength base',F:'3× per week',I:'70–80% effort',S:'3 × 10–12',H:'2 s / 3 s tempo',T:'Isotonic + functional',R:'Builds the base needed for PRE in the chronic phase.',P:'Pain-free functional tasks; ready for chronic phase.'}
+ ],
+ c:[
+  {t:'Progressive resistance (PRE) start',F:'2–3× per week',I:'Moderate; 12–15 RM',S:'2 × 12–15',H:'2 s concentric / 3 s eccentric',T:'PRE (isotonic / band)',R:'Strength and hypertrophy gains at moderate load (PRE principles).',P:'Completes 2 × 15 with good form; pain ≤2/10.'},
+  {t:'Strength & proprioception',F:'3× per week',I:'8–12 RM',S:'3 × 10–12',H:'2 s / 3 s',T:'PRE + balance / proprioception',R:'Neuromuscular and proprioceptive retraining for joint control.',P:'Stable form; single-limb control without compensation.'},
+  {t:'Endurance & functional loads',F:'3–4× per week',I:'70–80% 1RM / 8–10 RM',S:'3 × 8–10',H:'Controlled tempo',T:'PRE + functional / endurance',R:'Builds endurance and task-specific strength for daily and work demands.',P:'Completes the functional task set pain-free.'},
+  {t:'Return-to-function & recurrence prevention',F:'3–5× per week (maintenance)',I:'80% 1RM / 6–8 RM',S:'3–4 × 6–8',H:'Sport / work-specific',T:'PRE + plyometric / functional',R:'Maintains gains and reduces recurrence (chronic phase).',P:'Discharged to an independent home program.'}
+ ]
+};
+const WLAB = ['Week 1','Week 2','Week 3','Week 4+'];
+const REGIONS = ['Cervical','Thoracic','Lumbar','Shoulder','Elbow','Wrist/Hand','Hip/Pelvis','Knee','Ankle/Foot'];
+
+/* ============================================================
+   SMART SEARCH (synonyms + daily-activity triggers)
+   ============================================================ */
+const SYN = {arm:'upper shoulder elbow',shoulder:'shoulder',heel:'plantar foot ankle',foot:'foot ankle plantar',neck:'cervical neck',back:'lumbar thoracic spine',spine:'spine lumbar thoracic',knee:'knee',hip:'hip pelvis',hand:'wrist hand finger',wrist:'wrist hand',finger:'hand carpal',ankle:'ankle foot',sitting:'sitting desk prolonged',sit:'sitting desk prolonged',desk:'desk sitting slouch',standing:'standing prolonged',walking:'walking stairs gait',stairs:'stairs knee patellofemoral',morning:'morning stiffness',night:'night carpal frozen',numb:'numbness tingling carpal radiculopathy',tingling:'numbness carpal',phone:'tech neck forward head',slouch:'slouch round shoulders kyphosis',sway:'swayback lordosis',surgery:'arthroplasty replacement',replacement:'arthroplasty',tendon:'tendinopathy tendonitis',tennis:'lateral epicondylitis',golf:'medial epicondylitis',sciatica:'disc herniation radiculopathy',kneecap:'patellofemoral',elbow:'elbow epicondylitis',posture:'postural alignment'};
+const STOP = new Set(['while','the','my','when','a','of','and','in','on','with','at','to','for','i','is','after','during']);
+
+/* ============================================================
+   APP STATE & HELPERS
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const S = {q:'', cat:'all', reg:'all', did:null, st:'a', wk:'all'};
+
+function hay(d){ return (d.n+' '+d.l+' '+d.k+' '+d.r+' '+(d.c==='C'?'clinical orthopedic':'postural alignment')+' '+d.sym).toLowerCase(); }
+function tokOK(h,tok){
+  if(h.includes(tok)) return true;
+  const syn = SYN[tok];
+  return syn ? syn.split(' ').some(w => h.includes(w)) : false;
+}
+function score(d){
+  if(!S.q.trim()) return 1;
+  const toks = S.q.toLowerCase().split(/\s+/).filter(t => t && !STOP.has(t));
+  if(!toks.length) return 1;
+  const h = hay(d);
+  return toks.filter(t => tokOK(h,t)).length / toks.length;
+}
+function baseList(){ return DIS.filter(d => (S.cat==='all'||S.cat===d.c) && (S.reg==='all'||S.reg===d.r)); }
+function list(){
+  return baseList().map(d => ({d, s:score(d)})).filter(x => x.s > 0).sort((a,b) => b.s - a.s).map(x => x.d);
+}
+function current(){ const L = list(); return L.find(d => d.id === S.did) || L[0] || null; }
+function yt(name, d){ return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(name + ' ' + d.n + ' physiotherapy exercise tutorial'); }
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function renderFilters(){
+  const cur = current();
+  const opts = ['<option value="">All disorders in filter</option>']
+    .concat(baseList().map(d => `<option value="${d.id}" ${cur && cur.id===d.id?'selected':''}>${d.n} — ${d.l}</option>`));
+  $('fDis').innerHTML = opts.join('');
+  $('fSt').value = S.st;
+  $('fWk').value = S.wk;
+}
+
+function renderList(){
+  const L = list(), cur = current();
+  $('count').textContent = `${L.length} of ${DIS.length} conditions shown`;
+  $('list').innerHTML = L.map(d => `
+    <button data-id="${d.id}" class="w-full text-left p-3 rounded-lg border ${cur && cur.id===d.id ? 'border-cyan-400 bg-slate-800' : 'border-slate-800 bg-slate-900 hover:border-slate-600'}">
+      <div class="flex justify-between gap-2 items-start">
+        <span class="font-semibold">${d.n}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full whitespace-nowrap ${d.c==='C' ? 'bg-sky-900 text-sky-200' : 'bg-amber-900 text-amber-200'}">${d.c==='C' ? 'Clinical' : 'Postural'}</span>
+      </div>
+      <div class="text-sm text-emerald-300">${d.l}</div>
+      <div class="text-xs text-slate-400">${d.r}</div>
+    </button>`).join('') || '<p class="text-slate-400 text-sm p-2">No matches. Try “neck”, “knee”, “pain while sitting”, or “morning heel pain”.</p>';
+}
+
+function weekHTML(d, wi){
+  const st = S.st, w = WK[st][wi], ex = d.st[st];
+  const wl = WLAB[wi];
+  const nxt = ['Week 2','Week 3','Week 4+', st==='c' ? 'maintenance' : 'next phase'][wi];
+  const fitt = [['Frequency',w.F],['Intensity',w.I],['Sets × Reps',w.S],['Hold / Tempo',w.H],['Type',w.T]];
+  return `
+  <article class="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+    <h3 class="text-lg font-bold text-cyan-300">${wl}: ${w.t}</h3>
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-sm">
+      ${fitt.map(([k,v]) => `<div class="rounded-lg bg-slate-800 p-2"><div class="text-[10px] uppercase tracking-wide text-slate-400">${k}</div><div>${v}</div></div>`).join('')}
+    </div>
+    <p class="text-sm"><span class="font-semibold text-emerald-300">Biomechanical rationale:</span> ${w.R}</p>
+    <ul class="divide-y divide-slate-800">
+      ${ex.map(([n,p]) => `
+        <li class="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-sm">${n}</span>
+          <span class="flex gap-2 shrink-0">
+            <button data-pat="${p}" data-name="${n}" class="btn">▶ 3D demo</button>
+            <a class="btn" target="_blank" rel="noopener" href="${yt(n,d)}">YouTube ↗</a>
+          </span>
+        </li>`).join('')}
+    </ul>
+    <p class="text-sm"><span class="font-semibold text-emerald-300">Progression criteria → ${nxt}:</span> ${w.P}</p>
+    <div class="rounded-lg border border-red-900 bg-red-950/40 p-3 text-sm">
+      <span class="font-semibold text-red-300">⚠ Red flags &amp; contraindications:</span> ${d.rf} ${STG[st].contra}
+    </div>
+  </article>`;
+}
+
+function renderDetail(){
+  const d = current();
+  if(!d){ $('detail').innerHTML = '<p class="text-slate-400">No disorder matches the current filters.</p>'; return; }
+  const st = S.st;
+  const weeks = S.wk === 'all' ? [0,1,2,3] : [+S.wk];
+  const catCls = d.c==='C' ? 'bg-sky-900 text-sky-200' : 'bg-amber-900 text-amber-200';
+  const tabs = ['a','s','c'].map(k => `<button data-stage="${k}" class="btn ${k===st?'btn-on':''}">${STG[k].name}</button>`).join('');
+  $('detail').innerHTML = `
+    <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div class="flex flex-wrap gap-2 text-xs mb-2">
+        <span class="px-2 py-1 rounded-full ${catCls}">${d.c==='C' ? 'Clinical & Orthopedic' : 'Postural & Alignment'}</span>
+        <span class="px-2 py-1 rounded-full bg-slate-800">${d.r}</span>
+      </div>
+      <h2 class="text-2xl font-bold">${d.n}</h2>
+      <p class="text-emerald-300 font-medium">Layman term: ${d.l}</p>
+      <p class="text-sm text-slate-300 mt-2"><span class="font-semibold">Symptoms &amp; presentation:</span> ${d.sym}</p>
+    </div>
+    <div class="flex flex-wrap gap-2 my-3">${tabs}</div>
+    <div class="rounded-lg bg-slate-900 border border-slate-800 p-3 mb-3 text-sm">
+      <b class="text-cyan-300">${STG[st].long}</b><br><span class="text-slate-300">${STG[st].goal}</span>
+    </div>
+    <div class="space-y-3">${weeks.map(wi => weekHTML(d, wi)).join('')}</div>
+    <p class="text-xs text-slate-500 mt-4">Load values are starting points; adjust to pain response (≤ 3/10 during, settling within 24 h) and clinician guidance.</p>`;
+}
+
+function renderAll(){ renderFilters(); renderList(); renderDetail(); }
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+$('search').addEventListener('input', e => { S.q = e.target.value; renderAll(); });
+$('fCat').addEventListener('change', e => { S.cat = e.target.value; S.did = null; renderAll(); });
+$('fReg').addEventListener('change', e => { S.reg = e.target.value; S.did = null; renderAll(); });
+$('fDis').addEventListener('change', e => { S.did = e.target.value || null; renderAll(); });
+$('fSt').addEventListener('change', e => { S.st = e.target.value; renderAll(); });
+$('fWk').addEventListener('change', e => { S.wk = e.target.value; renderAll(); });
+
+document.addEventListener('click', e => {
+  const card = e.target.closest('[data-id]');
+  if(card){ S.did = card.dataset.id; renderAll(); return; }
+  const stg = e.target.closest('[data-stage]');
+  if(stg){ S.st = stg.dataset.stage; renderAll(); return; }
+  const pb = e.target.closest('[data-pat]');
+  if(pb){
+    if(window.Physio3D) window.Physio3D.show(pb.dataset.pat, pb.dataset.name);
+    else alert('3D engine could not load (check internet connection for Three.js).');
+    $('viewer').scrollIntoView({behavior:'smooth', block:'center'});
+  }
+});
+
+renderAll();
+</script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+
+/* Movement patterns: s = smooth 0..1 oscillation, t = seconds. Joint rotations in radians [x,y,z]. */
+const PAT = {
+ pg:{n:'Good posture (neutral alignment)',pl:'Sagittal & Frontal (static)',hl:'torso',cue:'Stack ear over shoulder, shoulder over hip, hip over ankle. Breathe slowly.',f:()=>({})},
+ sf:{n:'Shoulder flexion',pl:'Sagittal',hl:'rArm',cue:'Raise the arm forward and up within a pain-free range; keep ribs down.',f:s=>({rArm:[-2.8*s,0,0]})},
+ sa:{n:'Shoulder abduction',pl:'Frontal',hl:'rArm',cue:'Lift the arm out to the side in the scapular plane; avoid shrugging.',f:s=>({rArm:[0,0,1.4*s],lArm:[0,0,-1.4*s]})},
+ ser:{n:'Shoulder external rotation',pl:'Transverse (elbow at 90°)',hl:'rFore',cue:'Elbow pinned at side, forearm rotates outward; keep wrist neutral.',f:s=>({rArm:[0,0,0.1],rFore:[-1.57,0.9*s-0.45,0]})},
+ ef:{n:'Elbow / forearm flexion-extension',pl:'Sagittal',hl:'rFore',cue:'Bend and straighten the elbow through a pain-free range; wrist neutral.',f:s=>({rFore:[-2.2*s,0,0]})},
+ nr:{n:'Chin tuck (cervical retraction)',pl:'Sagittal',hl:'head',cue:'Glide the head straight back, creating a double chin; do not nod down.',f:s=>({head:[-0.4*s,0,0]})},
+ ns:{n:'Cervical side bend',pl:'Frontal',hl:'head',cue:'Ear toward shoulder without shrugging the shoulder.',f:s=>({head:[0,0,0.5*s]})},
+ te:{n:'Thoracic / lumbar extension',pl:'Sagittal',hl:'torso',cue:'Gently arch backward from mid-back; keep knees soft.',f:s=>({torso:[-0.35*s,0,0]})},
+ sr:{n:'Scapular retraction / rows',pl:'Transverse',hl:'rArm',cue:'Squeeze shoulder blades together and down; elbows bent about 90°.',f:s=>({rArm:[0.6*s,0,1.1],rFore:[-1.5,0,0],lArm:[0.6*s,0,-1.1],lFore:[-1.5,0,0]})},
+ cc:{n:'Cat–camel (thoracolumbar flex / ext)',pl:'Sagittal',hl:'torso',cue:'Round the back (flex), then arch (extend), in slow controlled motion.',f:s=>({torso:[(s-0.5)*0.9,0,0],head:[-(s-0.5)*0.4,0,0]})},
+ tr:{n:'Trunk rotation / core control',pl:'Transverse',hl:'torso',cue:'Rotate the rib cage over a stable pelvis; keep hips facing forward.',f:s=>({torso:[0,(s-0.5)*1.2,0]})},
+ pt:{n:'Pelvic tilt / bridge pattern',pl:'Sagittal',hl:'pelvis',cue:'Flatten the low back by tilting the pelvis; small range, breathe out.',f:s=>({pelvis:[(s-0.5)*0.45,0,0],torso:[-(s-0.5)*0.45,0,0]})},
+ ms:{n:'March / hip flexion (standing)',pl:'Sagittal',hl:'rLeg',cue:'Lift one knee toward hip height; keep the trunk tall.',f:s=>({rLeg:[-1.2*s,0,0]})},
+ kf:{n:'Knee flexion (heel slide)',pl:'Sagittal',hl:'rShin',cue:'Bend the knee, bringing the heel back; keep hip neutral.',f:s=>({rShin:[1.9*s,0,0]})},
+ ke:{n:'Knee extension / quad set',pl:'Sagittal',hl:'rShin',cue:'Straighten the knee fully and hold; tighten the thigh muscle.',f:s=>({rShin:[1.9*(1-s),0,0]})},
+ ha:{n:'Hip abduction',pl:'Frontal',hl:'rLeg',cue:'Move the leg out to the side; keep toes forward and pelvis level.',f:s=>({rLeg:[0,0,0.45*s],lLeg:[0,0,-0.45*s]})},
+ sq:{n:'Squat / sit-to-stand',pl:'Sagittal',hl:'rShin',cue:'Hinge at hips and knees; knees track over toes; keep heels down.',f:s=>({lLeg:[-0.9*s,0,0],rLeg:[-0.9*s,0,0],lShin:[1.6*s,0,0],rShin:[1.6*s,0,0],torso:[0.3*s,0,0]})},
+ hr:{n:'Heel raise / ankle plantarflexion',pl:'Sagittal',hl:'rShin',cue:'Rise onto toes slowly, then lower with control (3–4 s eccentric).',f:s=>({_lift:0.12*s})},
+ sb:{n:'Lateral trunk side bend (Schroth-style)',pl:'Frontal',hl:'torso',cue:'Side-bend away from the curve convexity; lengthen the concave side.',f:s=>({torso:[0,0,(s-0.5)*0.7]})},
+ ws:{n:'Wall slide / arm elevation',pl:'Sagittal',hl:'rArm',cue:'Slide hands up a wall to comfortable height; keep ribs down.',f:s=>({rArm:[-2.5*s,0,0],lArm:[-2.5*s,0,0]})},
+ pen:{n:'Pendulum (Codman)',pl:'Sagittal & Frontal',hl:'rArm',cue:'Lean forward with the arm relaxed; swing gently in small circles.',f:(s,t)=>({torso:[0.8,0,0],rArm:[Math.sin(t*2)*0.35,0,Math.cos(t*2)*0.2]})}
+};
+
+const host = document.getElementById('viewer');
+const el = id => document.getElementById(id);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+host.appendChild(renderer.domElement);
+
+const HOME_POS = new THREE.Vector3(0, 1.15, 4.4), HOME_TGT = new THREE.Vector3(0, 1.05, 0);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+camera.position.copy(HOME_POS);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME_TGT);
+controls.enableDamping = true;
+controls.minDistance = 1.5;
+controls.maxDistance = 8;
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const dl = new THREE.DirectionalLight(0xffffff, 0.9);
+dl.position.set(2, 4, 3);
+scene.add(dl);
+const grid = new THREE.GridHelper(4, 16, 0x334155, 0x1e293b);
+scene.add(grid);
+
+/* Anatomical plane indicator */
+const planeMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, 2.6),
+  new THREE.MeshBasicMaterial({color:0x22d3ee, transparent:true, opacity:0.12, side:THREE.DoubleSide, depthWrite:false})
+);
+planeMesh.position.y = 1.05;
+scene.add(planeMesh);
+let planeOn = true;
+function setPlane(pl){
+  if(pl.startsWith('Transverse')) planeMesh.rotation.set(Math.PI/2, 0, 0);
+  else if(pl.startsWith('Sagittal')) planeMesh.rotation.set(0, Math.PI/2, 0);
+  else planeMesh.rotation.set(0, 0, 0);
+}
+
+/* Mannequin rig */
+const skin = new THREE.MeshStandardMaterial({color:0x7dd3fc, roughness:0.45});
+const cloth = new THREE.MeshStandardMaterial({color:0x1e40af, roughness:0.6});
+const dark = new THREE.MeshStandardMaterial({color:0x334155, roughness:0.7});
+const J = {}, MK = {};
+const root = new THREE.Group();
+root.position.y = 1.2;
+scene.add(root);
+
+function pivot(name, parent, x, y){
+  const g = new THREE.Group();
+  g.position.set(x, y, 0);
+  parent.add(g);
+  J[name] = g;
+  const mat = new THREE.MeshStandardMaterial({color:0x94a3b8, emissive:0x111111});
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 14), mat);
+  g.add(m);
+  MK[name] = mat;
+  return g;
+}
+function seg(g, len, r, mat, dir){
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 12), mat);
+  m.position.y = dir * (len/2 + r);
+  g.add(m);
+  return m;
+}
+const pelvis = pivot('pelvis', root, 0, 0);
+pelvis.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.42,0.2,0.24), dark), {position: new THREE.Vector3(0,0.02,0)}));
+const torso = pivot('torso', pelvis, 0, 0.1);
+seg(torso, 0.42, 0.17, cloth, 1);
+const neck = pivot('head', torso, 0, 0.74);
+const neckMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.1,12), skin);
+neckMesh.position.y = 0.05; neck.add(neckMesh);
+const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 20), skin);
+headMesh.position.y = 0.2; neck.add(headMesh);
+for(const side of [1,-1]){
+  const sn = side > 0 ? 'r' : 'l';
+  const arm = pivot(sn+'Arm', torso, 0.26*side, 0.66);
+  seg(arm, 0.3, 0.065, cloth, -1);
+  const fore = pivot(sn+'Fore', arm, 0, -0.43);
+  seg(fore, 0.27, 0.05, skin, -1);
+  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), skin);
+  hand.position.y = -0.33; fore.add(hand);
+  const leg = pivot(sn+'Leg', root, 0.11*side, 0);
+  seg(leg, 0.4, 0.085, dark, -1);
+  const shin = pivot(sn+'Shin', leg, 0, -0.57);
+  seg(shin, 0.38, 0.07, cloth, -1);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.06,0.24), dark);
+  foot.position.set(0, -0.55, 0.06); shin.add(foot);
+}
+const ALL = Object.keys(J);
+
+/* Pose evaluation */
+function pose(key, t, hlName){
+  const p = PAT[key] || PAT.pg;
+  const s = (1 - Math.cos(t * 2 * Math.PI / 3)) / 2;
+  const r = p.f(s, t);
+  ALL.forEach(k => J[k].rotation.set(0,0,0));
+  root.position.y = 1.2;
+  for(const k in r){
+    if(k === '_lift') root.position.y = 1.2 + r[k];
+    else J[k].rotation.set(r[k][0], r[k][1], r[k][2]);
+  }
+  ALL.forEach(k => MK[k].color.set(k === p.hl ? 0xf97316 : 0x94a3b8));
+  ALL.forEach(k => MK[k].emissive.set(k === p.hl ? 0x7c2d12 : 0x111111));
+}
+
+let cur = 'pg', t = 0, playing = true, speed = 1, autoRot = false;
+const clock = new THREE.Clock();
+function frame(){
+  const dt = clock.getDelta();
+  if(playing) t += dt * speed;
+  pose(cur, t);
+  controls.autoRotate = autoRot;
+  controls.autoRotateSpeed = 1.5;
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function size(){
+  const w = host.clientWidth || 600, h = host.clientHeight || 320;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', size);
+size();
+
+/* Public API used by the main UI */
+function show(key, name){
+  if(!PAT[key]) key = 'pg';
+  cur = key; t = 0; playing = true;
+  const p = PAT[key];
+  setPlane(p.pl);
+  planeMesh.visible = planeOn;
+  el('vName').textContent = name || p.n;
+  el('vPlaneTxt').textContent = '· Plane: ' + p.pl;
+  el('vCue').textContent = p.cue;
+  el('vPlay').textContent = '❚❚ Pause';
+}
+window.Physio3D = { show };
+
+/* Viewer controls */
+el('vPlay').onclick = () => {
+  playing = !playing;
+  el('vPlay').textContent = playing ? '❚❚ Pause' : '▶ Play';
+};
+el('vSpeed').onchange = e => { speed = parseFloat(e.target.value); };
+el('vRot').onclick = () => {
+  autoRot = !autoRot;
+  el('vRot').textContent = 'Auto-rotate: ' + (autoRot ? 'On' : 'Off');
+  el('vRot').classList.toggle('btn-on', autoRot);
+};
+el('vPlane').onclick = () => {
+  planeOn = !planeOn;
+  planeMesh.visible = planeOn;
+  el('vPlane').textContent = 'Plane: ' + (planeOn ? 'On' : 'Off');
+  el('vPlane').classList.toggle('btn-on', planeOn);
+};
+el('vReset').onclick = () => {
+  camera.position.copy(HOME_POS);
+  controls.target.copy(HOME_TGT);
+  controls.update();
+};
+
+show('pg', 'Good posture (neutral alignment)');
+frame();
+</script>
+<script>
+(function() {
+  const splash = document.getElementById('splash');
+  const bar = document.getElementById('splashBar');
+  const btn = document.getElementById('enterApp');
+  if (!splash) return;
+  let prog = 15;
+  const iv = setInterval(() => {
+    prog = Math.min(100, prog + 22);
+    if (bar) bar.style.width = prog + '%';
+    if (prog >= 100) clearInterval(iv);
+  }, 350);
+  const closeSplash = () => {
+    clearInterval(iv);
+    if (bar) bar.style.width = '100%';
+    splash.classList.add('hide');
+  };
+  if (btn) btn.addEventListener('click', closeSplash);
+  setTimeout(closeSplash, 2200);
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW registration failed:', err));
+  });
+}
+</script>
+</body>
+</html>
