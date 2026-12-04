@@ -1,0 +1,19 @@
+{
+  "name": "PhysioHub — Therapeutic Exercise Explorer",
+  "short_name": "PhysioHub",
+  "description": "Clinical & postural physiotherapy disorders, weekly FITT protocols, 3D demos & tutorials.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
