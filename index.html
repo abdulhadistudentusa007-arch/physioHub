@@ -14,17 +14,25 @@
   body { background:#020617; }
   #splash {
     position: fixed; inset: 0; z-index: 9999;
-    background: radial-gradient(circle at top, #0f172a 0%, #020617 75%);
+    background: radial-gradient(circle at 50% 20%, #0f172a 0%, #020617 78%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 1.5rem; text-align: center;
-    transition: opacity 0.45s ease, visibility 0.45s ease;
+    padding: 1.5rem; text-align: center; overflow: hidden;
+    transition: opacity 0.55s ease, visibility 0.55s ease, transform 0.55s ease;
   }
-  #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.03); }
+  .splash-orb {
+    position: absolute; border-radius: 9999px; filter: blur(75px); pointer-events: none; opacity: 0.28;
+  }
   @keyframes pulseRing {
-    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34,211,238,0.45); }
-    50% { transform: scale(1.04); box-shadow: 0 0 28px 6px rgba(34,211,238,0.25); }
+    0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34,211,238,0.5); }
+    50% { transform: scale(1.05); box-shadow: 0 0 34px 8px rgba(34,211,238,0.28); }
   }
-  .splash-logo { animation: pulseRing 2.2s infinite ease-in-out; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .splash-logo { animation: pulseRing 2.4s infinite ease-in-out; }
+  .splash-fade { animation: fadeUp 0.65s ease-out both; }
   .btn { display:inline-block; padding:.3rem .65rem; border-radius:.5rem; background:#1e293b; border:1px solid #334155; font-size:.8rem; color:#e2e8f0; cursor:pointer; text-decoration:none; white-space:nowrap; }
   .btn:hover { background:#334155; }
   .btn-on { background:#0e7490; border-color:#22d3ee; }
@@ -35,17 +43,51 @@
 <body class="text-slate-100 min-h-screen">
 
 <div id="splash">
-  <img src="./icon-192.png" alt="PhysioHub Logo" class="splash-logo w-24 h-24 rounded-full border-2 border-cyan-400 mb-5 bg-slate-950">
-  <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-cyan-300">PhysioHub</h1>
-  <p class="text-sm sm:text-base text-emerald-300 font-medium mt-1">Therapeutic Exercise &amp; 3D Rehab Explorer</p>
-  <p class="text-xs text-slate-400 max-w-md mt-3 leading-relaxed">
-    Clinical &amp; Postural Disorders • Acute, Sub-Acute &amp; Chronic Weekly Protocols • Interactive 3D Demos
-  </p>
-  <button id="enterApp" class="mt-7 px-7 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition cursor-pointer">
-    Open PhysioHub →
-  </button>
-  <div class="w-48 h-1 bg-slate-800 rounded-full overflow-hidden mt-5">
-    <div id="splashBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-300" style="width: 15%"></div>
+  <div class="splash-orb w-72 h-72 bg-cyan-500 -top-16 -left-16"></div>
+  <div class="splash-orb w-72 h-72 bg-emerald-500 -bottom-20 -right-16"></div>
+
+  <div class="relative z-10 max-w-md w-full flex flex-col items-center splash-fade">
+    <span class="px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase bg-cyan-950/80 text-cyan-300 border border-cyan-800/70 mb-4">
+      Clinical &amp; Postural Rehabilitation Suite
+    </span>
+
+    <img src="./icon-192.png" alt="PhysioHub Logo" class="splash-logo w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 border-cyan-400 mb-4 bg-slate-950 object-cover">
+
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-cyan-300 via-sky-200 to-emerald-300 bg-clip-text text-transparent">
+      PhysioHub
+    </h1>
+    <p class="text-sm sm:text-base text-slate-200 font-medium mt-1">
+      Therapeutic Exercise &amp; 3D Movement Explorer
+    </p>
+
+    <div class="grid grid-cols-3 gap-2 w-full mt-5 text-left">
+      <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5">
+        <div class="text-cyan-300 font-bold text-sm">30+</div>
+        <div class="text-[11px] text-slate-400 leading-tight mt-0.5">Clinical &amp; Postural Conditions</div>
+      </div>
+      <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5">
+        <div class="text-emerald-300 font-bold text-sm">3 Stages</div>
+        <div class="text-[11px] text-slate-400 leading-tight mt-0.5">Weekly FITT Rehab Plans</div>
+      </div>
+      <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-2.5">
+        <div class="text-sky-300 font-bold text-sm">360° 3D</div>
+        <div class="text-[11px] text-slate-400 leading-tight mt-0.5">Interactive Plane Demos</div>
+      </div>
+    </div>
+
+    <div class="w-full max-w-xs mt-6">
+      <div class="flex justify-between items-center text-[11px] text-slate-400 mb-1.5">
+        <span id="splashStatus">Initializing clinical database…</span>
+        <span id="splashPct" class="font-mono text-cyan-300">0%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden border border-slate-700/60">
+        <div id="splashBar" class="h-full bg-gradient-to-r from-cyan-400 via-sky-400 to-emerald-400 transition-all duration-300 rounded-full" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <button id="enterApp" class="mt-5 px-6 py-2.5 rounded-xl bg-slate-800/90 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-500/40 font-semibold text-xs tracking-wide transition cursor-pointer">
+      Skip &amp; Launch Now →
+    </button>
   </div>
 </div>
 
@@ -718,21 +760,42 @@ frame();
 (function() {
   const splash = document.getElementById('splash');
   const bar = document.getElementById('splashBar');
+  const pct = document.getElementById('splashPct');
+  const status = document.getElementById('splashStatus');
   const btn = document.getElementById('enterApp');
   if (!splash) return;
-  let prog = 15;
-  const iv = setInterval(() => {
-    prog = Math.min(100, prog + 22);
-    if (bar) bar.style.width = prog + '%';
-    if (prog >= 100) clearInterval(iv);
-  }, 350);
+
+  const steps = [
+    [25, 'Loading clinical & postural disorders…'],
+    [55, 'Preparing weekly FITT protocols…'],
+    [85, 'Calibrating 3D biomechanical engine…'],
+    [100, 'Ready! Opening PhysioHub…']
+  ];
+
+  let idx = 0, closed = false;
   const closeSplash = () => {
+    if (closed) return;
+    closed = true;
     clearInterval(iv);
     if (bar) bar.style.width = '100%';
-    splash.classList.add('hide');
+    if (pct) pct.textContent = '100%';
+    if (status) status.textContent = 'Ready! Opening PhysioHub…';
+    setTimeout(() => splash.classList.add('hide'), 220);
   };
+
+  const iv = setInterval(() => {
+    if (idx < steps.length) {
+      const [val, msg] = steps[idx++];
+      if (bar) bar.style.width = val + '%';
+      if (pct) pct.textContent = val + '%';
+      if (status) status.textContent = msg;
+      if (val >= 100) setTimeout(closeSplash, 450);
+    } else {
+      closeSplash();
+    }
+  }, 650);
+
   if (btn) btn.addEventListener('click', closeSplash);
-  setTimeout(closeSplash, 2200);
 })();
 
 if ('serviceWorker' in navigator) {
